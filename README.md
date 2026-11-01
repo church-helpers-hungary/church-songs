@@ -1,4 +1,4 @@
-# UMC Hungary songs
+# Church songs
 
 A static site for Hungarian church hymnals: number, title, author, melody, score image, PPTX and plain text, with a book selector, search, filters and sorting in Hungarian and English. Every song with text has a deck; only Dicséretek has scores. No backend. GitHub Pages can serve the `docs/` folder as it is.
 
