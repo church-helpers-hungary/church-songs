@@ -1,13 +1,16 @@
 """Build the song index and every deck from the hymnal JSON.
   build.py <json-dir> [--decks]
-Writes docs/songs.json and, with --decks, docs/pptx/D-NNN.pptx.
+Writes docs/songs.json for every book and, with --decks, docs/pptx/<id>.pptx.
 
 Deck: title slide (number, title, small author/melody), one slide per verse with the refrain repeated after
-each verse, then a blank slide. Text sizes are measured in Arial Bold, wider than the deck's Calibri, so a deck
-still fits on a machine without Calibri."""
-import copy,glob,json,os,sys
-from pptx import Presentation
-from pptx.util import Pt
+each verse, then a blank slide. All text is Arial, which comes with macOS and Windows; the template sets it, and
+text sizes are measured in Arial Bold."""
+import copy,glob,json,os,re,sys
+try:
+    from pptx import Presentation
+    from pptx.util import Pt
+except ImportError:
+    Presentation = Pt = None
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import deckinfo
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +19,15 @@ P='{http://schemas.openxmlformats.org/presentationml/2006/main}'
 SIZES=[44,40,36,32]
 WIDTH,HEIGHT=685,478
 # Four JSON files drop the top-level section from this category name.
-CATEGORY_FIX={'Dicséret, hálaadás':'Dicséretek, könyörgések / Dicséret, hálaadás'}
+CATEGORY_FIX={}
+# Book name in each slide's footer.
+FOOTER={'D':'Dicséretek','M':'MIKSZ','B':'Baptista','E':'Evangélikus','R':'Református','R21':'Új Református'}
+OTHER_BOOKS=[('M','miksz'),('B','baptista'),('E','evangelikus'),('R','reformatus_1948'),('R21','reformatus_2021')]
+
+def natural(p):
+    """Sort R21-119A after R21-119 and before R21-120."""
+    n,suffix=re.match(r'.*-(\d+)(\D*)\.json$',p).groups()
+    return int(n),suffix
 
 def fit(lines):
     for sz in SIZES:
@@ -24,7 +35,8 @@ def fit(lines):
 
 def split(lines):
     """Split a verse too long for one slide into halves."""
-    if fit(lines) or len(lines)<2: return [lines]
+    if fit(lines): return [lines]
+    if len(lines)<2: lines=deckinfo.wrap(lines[0],SIZES[-1],WIDTH)  # one line too long for any slide
     m=len(lines)//2
     return split(lines[:m])+split(lines[m:])
 
@@ -77,7 +89,7 @@ def build(song,template,out):
     prs=Presentation(template)
     old=list(prs.slides)
     proto=next(s for s in old if any('Dicséretek' in x.text_frame.text for x in s.shapes if x.has_text_frame))
-    n=song['number']
+    n=song['id'].split('-')[1].lstrip('0')  # the ID, as numbers repeat in MIKSZ
     # title slide
     s=new_slide(prs,proto); t,f=shapes_of(s)
     set_lines(t,title_rows(n,song['title']),'ctr')
@@ -95,7 +107,10 @@ def build(song,template,out):
     # verses, refrain repeated after each numbered verse
     vs=song['verses']; ref=next((v for v in vs if v.get('refrain')),None); nums=[v for v in vs if not v.get('refrain')]
     seq=[]
-    for v in nums:
+    # Several refrain entries: the source spells out the order, so follow it.
+    if sum(1 for v in vs if v.get('refrain'))>1:
+        seq=[('R' if v.get('refrain') else str(v['verse_number']),v['lines']) for v in vs]; nums=ref=None
+    for v in nums or []:
         seq.append((str(v['verse_number']),v['lines']))
         if ref: seq.append(('R',ref['lines']))
     if not nums and ref: seq.append(('R',ref['lines']))
@@ -105,13 +120,29 @@ def build(song,template,out):
             s=new_slide(prs,proto); t,f=shapes_of(s)
             set_lines(t,[(l,fit(part)) for l in part])
             lab=label+('abcdef'[i] if len(ps)>1 else '')
-            set_lines(f,[(f'Dicséretek – {n}/{lab}',None)])
+            set_lines(f,[(f"{FOOTER[song['book']]} – {n}/{lab}",None)])
     # drop template slides except its last blank, which closes the deck
     ids=prs.slides._sldIdLst; L=list(ids); last=L[len(old)-1]
     for i in L[:len(old)]:
         if i is not last: prs.part.drop_rel(i.rId); ids.remove(i)
     ids.remove(last); ids.append(last)
     prs.save(out)
+
+def clean(t):
+    """Strip the source's \\I \\i \\U \\u italic and underline marks."""
+    return re.sub(r'\\[IiUu]?','',t).strip()
+
+def other_books(src,decks):
+    """Songs of the hymnals with no scans."""
+    out=[]
+    for book,folder in OTHER_BOOKS:
+        for p in sorted(glob.glob(f'{src}/{folder}/*.json'),key=natural):
+            j=json.load(open(p,encoding='utf8'))
+            song=dict(id=j['id'],book=book,number=j['number'],title=clean(j['title']),author='',melody='',
+                            category='' if j['category']=='Egyházak' else j['category'],pages=[],verses=[{**v,'lines':[clean(l) for l in v['lines']]} for v in j['verses']],image=False,pptx=True)
+            if decks: build(song,f'{ROOT}/tools/template.pptx',f"{ROOT}/docs/pptx/{song['id']}.pptx")
+            out.append(song)
+    return out
 
 def main():
     src=sys.argv[1]; decks='--decks' in sys.argv
@@ -121,11 +152,12 @@ def main():
         p=f'{src}/D-{key}.json'; j=json.load(open(p,encoding='utf8')) if os.path.exists(p) else None
         img=os.path.exists(f'{ROOT}/docs/img/D-{key}.jpg')
         melody=' · '.join(x for x in ((j or {}).get('composer'),(j or {}).get('melody')) if x)
-        song=dict(number=int(key),title=title.strip(),author=(j or {}).get('author') or '',melody=melody,
+        song=dict(id=f'D-{key}',book='D',number=int(key),title=title.strip(),author=(j or {}).get('author') or '',melody=melody,
                   category=CATEGORY_FIX.get((j or {}).get('category'),(j or {}).get('category') or ''),pages=(j or {}).get('pages') or [],
                   verses=(j or {}).get('verses') or [],image=img,pptx=bool(j))
         songs.append(song)
         if decks and j: build(song,f'{ROOT}/tools/template.pptx',f'{ROOT}/docs/pptx/D-{key}.pptx')
+    songs+=other_books(src,decks)
     json.dump(songs,open(f'{ROOT}/docs/songs.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
     print(len(songs),'songs',sum(s['pptx'] for s in songs),'decks',sum(s['image'] for s in songs),'images')
 

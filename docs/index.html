@@ -3,20 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dicséretek</title>
+<title>Egyházi énekek</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>Dicséretek</h1>
+  <h1 id="site">Egyházi énekek</h1>
   <div class="lang" role="group" aria-label="Language">
     <button type="button" data-lang="hu">HU</button>
     <button type="button" data-lang="en">EN</button>
   </div>
 </header>
+<div id="books" role="group"></div>
+<p id="book-name"></p>
 <div class="controls">
   <input id="q" type="search" autocomplete="off">
-  <select id="category"></select>
+  <details id="category">
+    <summary id="cat-label"></summary>
+    <div class="cat-panel">
+      <div class="cat-tools"><input id="cat-q" type="search" autocomplete="off"><button type="button" id="cat-clear"></button></div>
+      <div id="cat-list"></div>
+    </div>
+  </details>
   <select id="sort" class="only-narrow"></select>
 </div>
 <p id="count" aria-live="polite"></p>

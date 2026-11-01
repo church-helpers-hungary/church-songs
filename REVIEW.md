@@ -1,11 +1,13 @@
-# Review notes before publishing
+# Review notes
+
+The gaps and checks below are for Dicséretek unless a section says otherwise.
 
 ## Size
-- `docs/`: 106 MB (web-size images 86 MB, decks 20 MB, `songs.json` 0.6 MB). The largest image is 250 KB.
+- `docs/`: 109 MB (web-size images 86 MB, decks 19 MB, `songs.json` 4 MB). The largest image is 250 KB.
 - Original scans: 314 MB, not in this repo.
 
 ## Gaps in the data
-- **No text, so no deck or text view:** 516, 517. They have an image only.
+- **Text added later from a separate JSON update, not compared with the scans:** 516, 517.
 - **No scan on the source site:** 482, 498. They have a deck and text but no image. 482's text could not be compared with any source here.
 - **No author (62):** 10, 24, 35, 44, 50, 75, 91, 119, 125, 128, 175, 192, 195, 197, 203, 204, 206, 212, 215, 226, 228, 230, 243, 259, 260, 272, 310, 313, 314, 317, 329, 331, 351, 352, 353, 357, 363, 375, 385, 387, 389, 391, 396, 405, 416, 418, 423, 429, 443, 446, 459, 464, 465, 468, 485, 489, 490, 491, 494, 503, 506, 512.
 - **No composer or melody (52):** 10, 35, 44, 63, 91, 136, 166, 192, 204, 206, 215, 228, 230, 234, 259, 260, 272, 273, 276, 289, 303, 310, 313, 314, 317, 329, 331, 348, 351, 352, 353, 375, 389, 391, 396, 405, 414, 416, 432, 444, 445, 451, 455, 463, 472, 474, 482, 485, 486, 503, 506, 511.
@@ -31,7 +33,15 @@ No values were invented.
 - The title slide credits read `Szöveg:` and `Dallam:`. Where a song has both a composer and a melody source, both are shown.
 - The "Melody" column combines the JSON's `composer` and `melody` fields.
 
+## Other books
+- MIKSZ 605, Baptista 559, Evangélikus 587, Református 1948 512, Új Református 2021 687 songs. They have text and decks, but no scores, authors or melodies.
+- Song IDs come from the JSON, because numbers repeat in MIKSZ and include letters such as 119A in Új Református.
+- Categories come from the JSON, classified outside this repo. Their English names are my own translations and need checking.
+- Stray `\I \i \U \u` formatting marks are stripped at build time, mostly from Evangélikus. The JSON itself was not changed.
+- The lyrics were not compared with any printed book.
+
 ## Rights, for you to decide
+- The other books come from several publishers, some recent (2017, 2021), and their full texts are published here.
 Being on the church's site does not settle this. It is not legal advice.
 - 63 songs name an author or composer who is living or died in 1956 or later, so they are probably still in copyright (life + 70 years).
 - Many Hungarian translators are not named, so an old author does not make the Hungarian text free. The translation can have its own copyright.
