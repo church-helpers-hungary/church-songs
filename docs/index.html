@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicséretek</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Dicséretek</h1>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="hu">HU</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+</header>
+<div class="controls">
+  <input id="q" type="search" autocomplete="off">
+  <select id="category"></select>
+  <select id="sort" class="only-narrow"></select>
+</div>
+<p id="count" aria-live="polite"></p>
+<table>
+  <thead><tr id="head"></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<dialog id="text">
+  <button type="button" id="close"></button>
+  <h2 id="t-title"></h2>
+  <p id="t-meta"></p>
+  <div id="t-body"></div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
