@@ -2,8 +2,8 @@
   build.py <json-dir> [--decks]
 Writes docs/songs.json for every book and, with --decks, docs/pptx/<id>.pptx.
 
-Deck: title slide (number, title, small author/melody), one slide per verse with the refrain repeated after
-each verse, then a blank slide. All text is Arial, which comes with macOS and Windows; the template sets it, and
+Deck: title slide (number, title, small author/melody), one slide per verse (two if it would drop below 44 pt)
+with the refrain repeated after each verse, then a blank slide. All text is Arial, which comes with macOS and Windows; the template sets it, and
 text sizes are measured in Arial Bold."""
 import copy,glob,json,os,re,sys
 try:
@@ -33,12 +33,20 @@ def fit(lines):
     for sz in SIZES:
         if sum(len(deckinfo.wrap(l,sz,WIDTH)) for l in lines)*sz*1.2<=HEIGHT: return sz
 
-def split(lines):
-    """Split a verse too long for one slide into halves."""
-    if fit(lines): return [lines]
+def split_point(lines):
+    """The line to split after: the nearest to the middle that ends in punctuation and costs no text size."""
+    n=len(lines); mid=(n+1)//2
+    size=lambda m: min(fit(lines[:m]) or 0,fit(lines[m:]) or 0)
+    near=[m for m in range(1,n) if abs(m-mid)<=max(1,n//4) and re.search(r'[.,;:!?…][\'"”’»)\]/]*$',lines[m-1].strip())]
+    return next((m for m in sorted(near,key=lambda m:abs(m-mid)) if size(m)>=size(mid)),mid)
+
+def split(lines,target=SIZES[0]):
+    """Halve a verse that drops below the target size. A half is halved again only if it fits no size."""
+    size=fit(lines)
+    if size and (size>=target or len(lines)<2): return [lines]
     if len(lines)<2: lines=deckinfo.wrap(lines[0],SIZES[-1],WIDTH)  # one line too long for any slide
-    m=len(lines)//2
-    return split(lines[:m])+split(lines[m:])
+    m=split_point(lines)
+    return split(lines[:m],0)+split(lines[m:],0)
 
 def new_slide(prs,proto):
     s=prs.slides.add_slide(proto.slide_layout)

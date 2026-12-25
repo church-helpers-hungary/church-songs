@@ -29,7 +29,7 @@ No values were invented.
 
 ## Deck decisions to confirm
 - A refrain repeats on its own slide after every verse, with footer `N/R`.
-- Text is 44 to 32 pt. A verse too long for 32 pt splits across two slides (`N/1a`, `N/1b`); this happens in 487 and 492.
+- Text is 44 pt. A verse or refrain that would need a smaller size splits across two slides, at the line nearest the middle that ends in punctuation (`N/1a`, `N/1b`); this happens in 426 songs across all books. A half that still does not fit at 44 pt goes down to 32 pt.
 - The title slide credits read `Szöveg:` and `Dallam:`. Where a song has both a composer and a melody source, both are shown.
 - The "Melody" column combines the JSON's `composer` and `melody` fields.
 
